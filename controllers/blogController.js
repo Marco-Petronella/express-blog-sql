@@ -8,59 +8,51 @@ const index = (req,res) => {
         if (err) return res.status(500).json({ error: 'Database query error' });
         res.json(results);
     });
-    //    res.json(posts)
 }
 
 //show
 const show = (req,res,next) => {
     const id = parseInt(req.params.id);
-    const requestedPosts = posts.find((post) => post.id === id);
-    if (!requestedPosts) {
-        const err = new Error('Post not found');
-        err.status = 404;
-        return next(err);
-    }
-    res.json(requestedPosts)
+    const sql = 'SELECT * FROM posts WHERE id = ?'
+    connection.query(sql, [id], (err, results) => {
+        if (err) return res.status(500).json({ error: 'Database query error' });
+        if (results.length === 0) { 
+            console.log('Post not found');
+            return res.status(404).json({ error: 'Post not found' }); 
+        }
+        res.json(results[0]);
+    });
 }
 
 //update
 const update = (req,res,next) => {
-    const id = parseInt(req.params.id);
-    const thisPost = posts.find((post) => post.id === id);
-    if (!thisPost) {
-        const err = new Error('Post not found');
-        err.status = 404;
-        return next(err);
-    }
-    thisPost.title = req.body.title || thisPost.title
-    thisPost.content = req.body.content || thisPost.content
-    thisPost.image = req.body.image || thisPost.image
-    thisPost.tags = req.body.tags || thisPost.tags
-    res.json(thisPost)
+    console.log('todo update post');
 }
 
 //create
-const create = (req,res,next) => {
-        const id = posts[posts.length - 1].id + 1
-        const newPost = { id, ...req.body }
-        posts.push(newPost)
-        console.log(posts[posts.length - 1])
-        console.log("create")
-        res.status(201).json(newPost) 
-}
+const create = (req, res, next) => {
+    const { title, content, image, tags } = req.body;
+    const sql = 'INSERT INTO posts (title, content, image) VALUES (?, ?, ?)';
+
+    connection.query(sql, [title, content, image], (err, result) => {
+        if (err) {
+            console.error(err);
+            return res.status(500).json({ error: 'Failed to create post' });
+        }
+        const newPost = { id: result.insertId, title, content, image };
+
+        res.status(201).json(newPost);
+    });
+};
 
 //destroy
 const destroy = (req,res,next) => {
     const id = parseInt(req.params.id);
-    const postIndex = posts.findIndex((post) => post.id === id)
-    if (postIndex === -1) {
-        const err = new Error('Post not found');
-        err.status = 404;
-        return next(err);
-    }
-    posts.splice(postIndex, 1)
-    console.log(posts)
-    res.sendStatus(204)
+    const sql = 'DELETE FROM posts WHERE id = ?'
+    connection.query(sql, [id], (err) => {
+        if (err) return res.status(500).json({ error: 'Failed to delete post' });
+        res.status(204).send();
+    });
 }
 
 module.exports = {
